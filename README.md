@@ -1,7 +1,7 @@
 # DSH Connect Doubao
 
-[![npm version](https://img.shields.io/npm/v/dsh-connect-doubao.svg)](https://www.npmjs.com/package/dsh-connect-doubao)
-[![license](https://img.shields.io/npm/l/dsh-connect-doubao.svg)](./LICENSE)
+[![npm version](https://img.shields.io/npm/v/@insky2005/dsh-connect-doubao.svg)](https://www.npmjs.com/package/@insky2005/dsh-connect-doubao)
+[![license](https://img.shields.io/npm/l/@insky2005/dsh-connect-doubao.svg)](./LICENSE)
 [![dshfind](https://img.shields.io/badge/dshmarket-dshfind-blueviolet)](https://dshfind.dev)
 
 > **1.0.1 正式版**：把**豆包（Doubao）官方 CLI** 接入 DeepSeek Harness。多模型对话、提示词模拟工具调用、推理强度档位、模型目录与 Seedream 生图全部走官方 CLI（`@bytedance/doubao-cli`）；Cookie 会话只用于**额度卡片**与**每日签到**（纯 Cookie HTTP）。对话框提供**模型倍率标签**、**积分余额胶囊**与可按模型查看的**模型调用积分消耗明细**。1.0.1 修复了卡片内扫码登录二维码偶发不显示及失败无报错提示的问题。仅支持 Windows x64。
@@ -90,15 +90,17 @@
 
 ```bash
 # ① 通过 DSH CLI 安装（推荐，npm 预构建包）
-dsh plugin --profile desktop add dsh-connect-doubao
+dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 
 # ② 先在 npm 全局安装再挂到 DSH
-npm install -g dsh-connect-doubao
-dsh plugin --profile desktop add dsh-connect-doubao
+npm install -g @insky2005/dsh-connect-doubao
+dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 
 # ③ 本地源码开发（link: 方式，改代码后只需 npm run build）
 dsh plugin --profile desktop add "E:\path\to\dsh-connect-doubao"
 ```
+
+> npm 包名为 `@insky2005/dsh-connect-doubao`（版本号与上游 `Wahwayhale/dsh-connect-doubao` 保持同步）；插件 ID、配置文件（`~/.dsh/dsh-connect-doubao.settings.json`）与 HTTP 路由（`/plugins/dsh-connect-doubao`）保持不变。
 
 安装后在 DSH 里进入 **设置 → 豆包**（或插件配置中的豆包卡片）：
 1. 在卡片**顶部**完成「登录豆包 CLI」（或终端 `doubao login`）——模型对话即可使用；

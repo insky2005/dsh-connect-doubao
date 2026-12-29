@@ -1,7 +1,7 @@
 # DSH Connect Doubao
 
-[![npm version](https://img.shields.io/npm/v/dsh-connect-doubao.svg)](https://www.npmjs.com/package/dsh-connect-doubao)
-[![license](https://img.shields.io/npm/l/dsh-connect-doubao.svg)](./LICENSE)
+[![npm version](https://img.shields.io/npm/v/@insky2005/dsh-connect-doubao.svg)](https://www.npmjs.com/package/@insky2005/dsh-connect-doubao)
+[![license](https://img.shields.io/npm/l/@insky2005/dsh-connect-doubao.svg)](./LICENSE)
 [![dshfind](https://img.shields.io/badge/dshmarket-dshfind-blueviolet)](https://dshfind.dev)
 
 > **Version 1.0.1 (stable)**: Connects **official Doubao CLI** (`@bytedance/doubao-cli`) to DeepSeek Harness. Multi-model chat, prompt-emulated tool calling, reasoning effort levels, model catalog and Seedream image generation all run through the official CLI; the Cookie session is used **only** for the quota panel and daily check-in over plain Cookie HTTP. The composer shows **model rate tags**, a **points-balance pill** with expandable **per-model points consumption** details. 1.0.1 fixes in-card CLI QR login where QR images sometimes never appeared and failures had no error text, and adds live phase guidance plus CLI re-login. Windows x64 only.
@@ -82,15 +82,17 @@ Select `image-gen` to generate images via CLI with multi-source URL recovery (st
 
 ```bash
 # ① Recommended: DSH CLI (installs prebuilt npm package)
-dsh plugin --profile desktop add dsh-connect-doubao
+dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 
 # ② Global npm install then attach
-npm install -g dsh-connect-doubao
-dsh plugin --profile desktop add dsh-connect-doubao
+npm install -g @insky2005/dsh-connect-doubao
+dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 
 # ③ Local development (link: mode; rebuild after edits)
 dsh plugin --profile desktop add "E:\path\to\dsh-connect-doubao"
 ```
+
+> The npm package is `@insky2005/dsh-connect-doubao`, and its version tracks upstream `Wahwayhale/dsh-connect-doubao`. The plugin ID, settings file (`~/.dsh/dsh-connect-doubao.settings.json`) and HTTP routes (`/plugins/dsh-connect-doubao`) are unchanged.
 
 After installing, open **Settings → 豆包**:
 1. Sign in to **Doubao CLI** at the top of the card (or run `doubao login`) to enable chat/image turns;
