@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/@insky2005/dsh-connect-doubao.svg)](./LICENSE)
 [![dshfind](https://img.shields.io/badge/dshmarket-dshfind-blueviolet)](https://dshfind.dev)
 
-> **1.0.2 修复版**：把**豆包（Doubao）官方 CLI** 接入 DeepSeek Harness。多模型对话、提示词模拟工具调用、推理强度档位、模型目录与 Seedream 生图全部走官方 CLI（`@bytedance/doubao-cli`）；Cookie 会话只用于**额度卡片**与**每日签到**（纯 Cookie HTTP）。对话框提供**模型倍率标签**、**积分余额胶囊**与可按模型查看的**模型调用积分消耗明细**。1.0.1 修复了卡片内扫码登录二维码偶发不显示及失败无报错提示的问题；1.0.2 修复了包名改为 `@insky2005/dsh-connect-doubao` 后客户端 bundle 注册 ID 未同步、导致设置页卡片不显示的问题。仅支持 Windows x64。
+> **1.0.3 修复版**：把**豆包（Doubao）官方 CLI** 接入 DeepSeek Harness。多模型对话、提示词模拟工具调用、推理强度档位、模型目录与 Seedream 生图全部走官方 CLI（`@bytedance/doubao-cli`）；Cookie 会话只用于**额度卡片**与**每日签到**（纯 Cookie HTTP）。对话框提供**模型倍率标签**、**积分余额胶囊**与可按模型查看的**模型调用积分消耗明细**。1.0.1 修复了卡片内扫码登录二维码偶发不显示及失败无报错提示的问题；1.0.2 修复了包名改为 `@insky2005/dsh-connect-doubao` 后客户端 bundle 注册 ID 未同步、导致设置页卡片不显示的问题；1.0.3 在 macOS 上改用登录 Keychain 保护密钥 + AES-256-GCM 加密凭据文件，修复保存登录态时报 Windows DPAPI helper ENOENT 的问题。Windows x64 与 macOS 可用，Linux 暂不支持 Cookie 密封。
 
 ![豆包卡片：额度面板与模型清单](docs/assets/dsh-connect-doubao-quota-card.png)
 
@@ -17,7 +17,7 @@
 | 通道 | 负责什么 | 怎么登录 | 鉴权/凭据落盘 |
 | --- | --- | --- | --- |
 | **官方豆包 CLI**（主通道） | 对话、多轮续聊、提示词模拟工具调用、推理强度选择、模型列表、Seedream 生图 | 终端执行 `doubao login`，或在 DSH 设置 → 豆包卡片**顶部**点「登录豆包 CLI」扫码 | 由官方 CLI 自己保管登录态 |
-| **Cookie 会话**（辅助通道） | 设置卡片额度面板、手动/自动每日签到、积分余额与消耗查询 | DSH 设置 → 豆包卡片**底部**点「重新登录」，在拉起的独立 Chromium 窗口扫码一次 | Cookie 用 Windows **DPAPI** 密封到 `%USERPROFILE%\.dsh\doubao-credentials-browser.dpapi` |
+| **Cookie 会话**（辅助通道） | 设置卡片额度面板、手动/自动每日签到、积分余额与消耗查询 | DSH 设置 → 豆包卡片**底部**点「重新登录」，在拉起的独立 Chromium 窗口扫码一次 | Windows 用 **DPAPI**、macOS 用 **Keychain 密钥 + AES-256-GCM** 密封到 `~/.dsh/doubao-credentials-browser.dpapi` |
 
 - **只登录豆包 CLI 就能正常对话和生图**；Cookie 会话没登录只影响额度面板和签到，不阻塞模型调用。
 - 对话过程**不需要**启动豆包桌面客户端，也不需要开调试端口。
@@ -27,7 +27,7 @@
 
 | 项目 | 要求 |
 | --- | --- |
-| **操作系统** | **Windows x64**（Cookie 密封依赖 Windows DPAPI，macOS / Linux 不支持） |
+| **操作系统** | **Windows x64** 或 **macOS**（Cookie 会话：Windows 使用 DPAPI，macOS 使用登录 Keychain 保护的 AES-256-GCM 加密文件；Linux 暂不支持） |
 | **官方豆包 CLI** | 已安装 `@bytedance/doubao-cli`（插件优先使用 `%LOCALAPPDATA%\doubao_cli\app\current\doubao.exe` 原生二进制；可用环境变量 `DSH_DOUBAO_CLI_BIN` 指定） |
 | **浏览器** | 本机装有 Chrome 或 Edge（仅用于额度/签到的扫码登录窗口） |
 | **DeepSeek Harness** | `>=0.3.0-rc.1 <0.4.0` 或 `>=0.4.0-0 <0.5.0-0`（本次在 DSH `0.4.0-rc.1` 实测） |
@@ -100,11 +100,11 @@ dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 dsh plugin --profile desktop add "E:\path\to\dsh-connect-doubao"
 ```
 
-> npm 包名为 `@insky2005/dsh-connect-doubao`（基于上游 `Wahwayhale/dsh-connect-doubao` 1.0.1，当前为包含本 fork 修复的 1.0.2 版本）；插件 ID、配置文件（`~/.dsh/dsh-connect-doubao.settings.json`）与 HTTP 路由（`/plugins/dsh-connect-doubao`）保持不变。
+> npm 包名为 `@insky2005/dsh-connect-doubao`（基于上游 `Wahwayhale/dsh-connect-doubao` 1.0.1，当前为包含本 fork 修复的 1.0.3 版本）；插件 ID、配置文件（`~/.dsh/dsh-connect-doubao.settings.json`）与 HTTP 路由（`/plugins/dsh-connect-doubao`）保持不变。
 
 安装后在 DSH 里进入 **设置 → 豆包**（或插件配置中的豆包卡片）：
 1. 在卡片**顶部**完成「登录豆包 CLI」（或终端 `doubao login`）——模型对话即可使用；
-2. 如需额度卡片、积分余额与每日签到，再在卡片**底部**点「重新登录」扫码一次（Cookie 会 DPAPI 密封在本机）。
+2. 如需额度卡片、积分余额与每日签到，再在卡片**底部**点「重新登录」扫码一次（Cookie 会由系统安全存储密封在本机：Windows DPAPI / macOS Keychain + AES-256-GCM）。
 
 ### 支持的版本与依赖约定
 
@@ -153,7 +153,7 @@ DSH (pi-ai / LlmAdapter)
 
 设置卡片 / 积分胶囊 ──► /plugins/dsh-connect-doubao/* 只读/受保护路由
                           ├─ 模型/消耗记录：进程内存快照
-                          └─ 额度与签到：纯 Cookie HTTP（DPAPI 密封会话）──► www.doubao.com
+                          └─ 额度与签到：纯 Cookie HTTP（本机安全存储密封会话）──► www.doubao.com
 ```
 
 主要 HTTP 路由（均挂在 `/plugins/dsh-connect-doubao` 下，接受宿主 `webServer` 鉴权，并做回环 Host/Origin 检查；写操作 POST 还要求 `x-dsh-doubao-write: 1` 请求头）：
@@ -204,7 +204,7 @@ node scripts/publish-checklist.mjs
 
 ## 8. 已知限制（如实说明）
 
-- **仅支持 Windows x64**：额度与签到的 Cookie 会话用 Windows DPAPI 密封，其他系统不支持该通道。
+- **平台支持**：Windows x64 与 macOS 支持额度/签到的 Cookie 通道（Windows 用 DPAPI，macOS 用 Keychain 保护的加密文件）；Linux 暂不支持 Cookie 密封。
 - **首字延迟来自上游任务管线**：豆包 CLI 是任务执行管线，上游仍有排队与首字等待（热 ACP 已大幅缩短进程侧开销，但无法消除云端排队）；文本到达可能呈多段或短窗口突发，因此卡片展示首字与整轮耗时而非「逐 token 解码速度」。
 - **工具调用为提示词模拟**：依赖模型按 `doubao-tool` 围栏格式输出（支持紧贴正文与多行 JSON 容错），未声明的工具会被拒绝；行为稳定性与上游模型遵循指令能力相关。
 - **积分消耗为整数差值口径**：上游按整数积分入账，极小消耗可能四舍五入记为 `0`；消耗明细只统计当前插件进程完成的调用，重启清零。

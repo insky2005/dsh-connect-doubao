@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/@insky2005/dsh-connect-doubao.svg)](./LICENSE)
 [![dshfind](https://img.shields.io/badge/dshmarket-dshfind-blueviolet)](https://dshfind.dev)
 
-> **Version 1.0.2 (fix)**: Connects **official Doubao CLI** (`@bytedance/doubao-cli`) to DeepSeek Harness. Multi-model chat, prompt-emulated tool calling, reasoning effort levels, model catalog and Seedream image generation all run through the official CLI; the Cookie session is used **only** for the quota panel and daily check-in over plain Cookie HTTP. The composer shows **model rate tags**, a **points-balance pill** with expandable **per-model points consumption** details. 1.0.1 fixes in-card CLI QR login where QR images sometimes never appeared and failures had no error text, and adds live phase guidance plus CLI re-login; 1.0.2 fixes the missing settings card caused by the client bundle still registering the old id after the package was renamed to `@insky2005/dsh-connect-doubao`. Windows x64 only.
+> **Version 1.0.3 (fix)**: Connects **official Doubao CLI** (`@bytedance/doubao-cli`) to DeepSeek Harness. Multi-model chat, prompt-emulated tool calling, reasoning effort levels, model catalog and Seedream image generation all run through the official CLI; the Cookie session is used **only** for the quota panel and daily check-in over plain Cookie HTTP. The composer shows **model rate tags**, a **points-balance pill** with expandable **per-model points consumption** details. 1.0.1 fixes in-card CLI QR login where QR images sometimes never appeared and failures had no error text, and adds live phase guidance plus CLI re-login; 1.0.2 fixes the missing settings card caused by the client bundle still registering the old id after the package was renamed to `@insky2005/dsh-connect-doubao`; 1.0.3 stores the macOS credential-encryption key in the login Keychain (AES-256-GCM sealed file), fixing the Windows DPAPI helper ENOENT error when saving a macOS sign-in. Windows x64 and macOS are supported; Linux lacks Cookie sealing.
 
 ![Doubao card: quota panel and model checklist](docs/assets/dsh-connect-doubao-quota-card.png)
 
@@ -17,7 +17,7 @@ Starting with 1.0.0, the legacy `/chat/completion` Cookie transport, CDP page re
 | Channel | What it serves | How to sign in | Where credentials live |
 | --- | --- | --- | --- |
 | **Official Doubao CLI** (model path) | Chat, multi-turn continuation, prompt-emulated tools, reasoning effort, model list, Seedream images | Run `doubao login`, or click **「登录豆包 CLI」** at the **top** of the Doubao settings card | Managed by official CLI itself |
-| **Cookie session** (quota & check-in) | Quota panel, manual/automatic daily check-in, remaining points | Click **「重新登录」** at the **bottom** of the card and scan QR once in an isolated Chromium window | Cookies sealed with Windows **DPAPI** at `%USERPROFILE%\.dsh\doubao-credentials-browser.dpapi` |
+| **Cookie session** (quota & check-in) | Quota panel, manual/automatic daily check-in, remaining points | Click **「重新登录」** at the **bottom** of the card and scan QR once in an isolated Chromium window | Windows: sealed with **DPAPI**; macOS: a **Keychain-held key + AES-256-GCM** sealed file at `~/.dsh/doubao-credentials-browser.dpapi` |
 
 - **Signing in to Doubao CLI alone enables chat and image generation**; missing Cookie session only disables quota/check-in features.
 - Model turns do **not** require the Doubao desktop app or a CDP debug port.
@@ -27,7 +27,7 @@ Starting with 1.0.0, the legacy `/chat/completion` Cookie transport, CDP page re
 
 | Item | Requirement |
 | --- | --- |
-| **OS** | **Windows x64** (DPAPI is Windows-only) |
+| **OS** | **Windows x64** or **macOS** (Cookie session: DPAPI on Windows; a login-Keychain-protected AES-256-GCM file on macOS; Linux is not supported yet) |
 | **Official Doubao CLI** | `@bytedance/doubao-cli` installed (native `%LOCALAPPDATA%\doubao_cli\app\current\doubao.exe` is preferred; override with `DSH_DOUBAO_CLI_BIN`) |
 | **Browser** | Chrome or Edge installed (only used for the quota/check-in QR window) |
 | **DeepSeek Harness** | `>=0.3.0-rc.1 <0.4.0` or `>=0.4.0-0 <0.5.0-0` (verified on `0.4.0-rc.1`) |
@@ -92,7 +92,7 @@ dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 dsh plugin --profile desktop add "E:\path\to\dsh-connect-doubao"
 ```
 
-> The npm package is `@insky2005/dsh-connect-doubao` (based on upstream `Wahwayhale/dsh-connect-doubao` 1.0.1; this fork release is 1.0.2 with additional fixes). The plugin ID, settings file (`~/.dsh/dsh-connect-doubao.settings.json`) and HTTP routes (`/plugins/dsh-connect-doubao`) are unchanged.
+> The npm package is `@insky2005/dsh-connect-doubao` (based on upstream `Wahwayhale/dsh-connect-doubao` 1.0.1; this fork release is 1.0.3 with additional fixes). The plugin ID, settings file (`~/.dsh/dsh-connect-doubao.settings.json`) and HTTP routes (`/plugins/dsh-connect-doubao`) are unchanged.
 
 After installing, open **Settings → 豆包**:
 1. Sign in to **Doubao CLI** at the top of the card (or run `doubao login`) to enable chat/image turns;
@@ -145,7 +145,7 @@ Baseline: **28 test files, 281 tests passing**, plus 162 zh/en locale keys. See 
 
 ## Known limitations
 
-- Windows x64 only (DPAPI cookie sealing).
+- Windows x64 and macOS are supported for Cookie sealing (DPAPI on Windows, Keychain-backed AES-256-GCM on macOS); Linux is not supported yet.
 - First-token latency still includes upstream task-pipeline queueing, which ACP cannot eliminate.
 - Tool calling is prompt-emulated and relies on model instruction following.
 - Points consumption uses integer balance deltas (sub-point turns may record `0`) and is tracked per plugin process.

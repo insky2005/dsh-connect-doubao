@@ -23,10 +23,10 @@
  * means one account: no fallback can silently serve whoever else happened to be
  * signed in somewhere on this machine.
  *
- * SECURITY: cookie values live in this process's memory and in one file sealed
- * with Windows DPAPI (current-user scope), which no other Windows account and no
- * other machine can open. Nothing here is logged, and nothing leaves except the
- * outbound request's `Cookie:` header.
+ * SECURITY: cookie values live in this process's memory and in one sealed file.
+ * On Windows the file is sealed with DPAPI (current-user scope); on macOS it is
+ * AES-256-GCM encrypted and the random key lives in the login Keychain. Nothing
+ * here is logged, and nothing leaves except the outbound request's `Cookie:` header.
  *
  * @module dsh-connect-doubao/auth
  */
@@ -34,6 +34,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync, rmSync,
 import { tmpdir, homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 
 export interface DoubaoCredentials {
   /** Cookie pairs ready for a `Cookie:` header. */
@@ -318,6 +319,106 @@ function dpapiCall(mode: 'protect' | 'unprotect', blob: Buffer): Buffer {
 }
 
 /* ------------------------------------------------------------------ *
+ * macOS Keychain-backed sealing
+ * ------------------------------------------------------------------ */
+
+const SECURITY_BIN = '/usr/bin/security'
+const KEYCHAIN_SERVICE = 'dsh-connect-doubao'
+const KEYCHAIN_ACCOUNT = 'browser-session-key'
+const KEYCHAIN_KEY_BYTES = 32
+const MAC_SEAL_MAGIC = Buffer.from('DSH-DOUBAO-MAC-SEAL-1\n', 'utf8')
+const MAC_SEAL_IV_BYTES = 12
+const MAC_SEAL_TAG_BYTES = 16
+
+interface SecurityResult {
+  status: number | null
+  stdout: string
+  stderr: string
+  error: Error | undefined
+}
+
+function securityRun(args: string[]): SecurityResult {
+  try {
+    // Absolute path: a planted `security` earlier in PATH must never receive the
+    // key material. The binary comes from the OS, not from the profile.
+    const result = spawnSync(SECURITY_BIN, args, { encoding: 'utf8', timeout: 8_000 })
+    return {
+      status: result.status,
+      stdout: typeof result.stdout === 'string' ? result.stdout : '',
+      stderr: typeof result.stderr === 'string' ? result.stderr : '',
+      error: result.error,
+    }
+  } catch (error: unknown) {
+    return { status: null, stdout: '', stderr: '', error: error as Error }
+  }
+}
+
+function keychainReadKey(): Buffer | undefined {
+  const result = securityRun(['find-generic-password', '-s', KEYCHAIN_SERVICE, '-a', KEYCHAIN_ACCOUNT, '-w'])
+  if (result.error !== undefined) throw new Error(`macOS Keychain helper failed to start: ${result.error.message}`)
+  // Exit 44 is errSecItemNotFound: no key has been created yet.
+  if (result.status === 44) return undefined
+  if (result.status !== 0) {
+    throw new Error(`macOS Keychain 读取密钥失败（status=${String(result.status)}: ${result.stderr.trim().slice(-200)}）`)
+  }
+  const key = Buffer.from(result.stdout.trim(), 'base64')
+  if (key.length !== KEYCHAIN_KEY_BYTES) throw new Error('macOS Keychain 中的凭据密钥格式损坏')
+  return key
+}
+
+function keychainCreateKey(): Buffer {
+  const key = randomBytes(KEYCHAIN_KEY_BYTES)
+  const result = securityRun([
+    'add-generic-password', '-U', '-s', KEYCHAIN_SERVICE, '-a', KEYCHAIN_ACCOUNT,
+    '-w', key.toString('base64'),
+  ])
+  if (result.error !== undefined) throw new Error(`macOS Keychain helper failed to start: ${result.error.message}`)
+  if (result.status !== 0) {
+    throw new Error(`macOS Keychain 写入密钥失败（status=${String(result.status)}: ${result.stderr.trim().slice(-200)}）`)
+  }
+  return key
+}
+
+function keychainDeleteKey(): void {
+  securityRun(['delete-generic-password', '-s', KEYCHAIN_SERVICE, '-a', KEYCHAIN_ACCOUNT])
+}
+
+/** Encrypt the session payload with a per-user key held by the macOS Keychain. */
+function macSeal(payload: Buffer): Buffer {
+  const key = keychainReadKey() ?? keychainCreateKey()
+  const iv = randomBytes(MAC_SEAL_IV_BYTES)
+  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  const ciphertext = Buffer.concat([cipher.update(payload), cipher.final()])
+  return Buffer.concat([MAC_SEAL_MAGIC, iv, cipher.getAuthTag(), ciphertext])
+}
+
+function macUnseal(sealed: Buffer): Buffer {
+  const headerBytes = MAC_SEAL_MAGIC.length + MAC_SEAL_IV_BYTES + MAC_SEAL_TAG_BYTES
+  if (sealed.length < headerBytes || !sealed.subarray(0, MAC_SEAL_MAGIC.length).equals(MAC_SEAL_MAGIC)) {
+    throw new Error('macOS 凭据文件头不匹配')
+  }
+  const key = keychainReadKey()
+  if (key === undefined) throw new Error('macOS Keychain 中找不到凭据密钥')
+  const iv = sealed.subarray(MAC_SEAL_MAGIC.length, MAC_SEAL_MAGIC.length + MAC_SEAL_IV_BYTES)
+  const tag = sealed.subarray(MAC_SEAL_MAGIC.length + MAC_SEAL_IV_BYTES, headerBytes)
+  const decipher = createDecipheriv('aes-256-gcm', key, iv)
+  decipher.setAuthTag(tag)
+  try {
+    return Buffer.concat([decipher.update(sealed.subarray(headerBytes)), decipher.final()])
+  } catch {
+    throw new Error('macOS 凭据文件认证失败')
+  }
+}
+
+function sealCredentials(payload: Buffer): Buffer {
+  return process.platform === 'darwin' ? macSeal(payload) : dpapiCall('protect', payload)
+}
+
+function unsealCredentials(sealed: Buffer): Buffer {
+  return process.platform === 'darwin' ? macUnseal(sealed) : dpapiCall('unprotect', sealed)
+}
+
+/* ------------------------------------------------------------------ *
  * The sealed browser session
  * ------------------------------------------------------------------ */
 
@@ -337,7 +438,7 @@ function browserCachePath(): string {
   return join(homedir(), '.dsh', BROWSER_CACHE_FILENAME)
 }
 
-/** Seal browser-harvested cookies to disk. Throws on a DPAPI failure. */
+/** Seal browser-harvested cookies to disk. Throws when sealing or storage fails. */
 export function saveBrowserCredentials(pairs: Map<string, string>): void {
   const header = [...pairs.entries()].map(([name, value]) => `${name}=${value}`).join('; ')
   const payload = JSON.stringify({
@@ -346,7 +447,7 @@ export function saveBrowserCredentials(pairs: Map<string, string>): void {
     header,
     pairs: [...pairs.entries()],
   })
-  const sealed = dpapiCall('protect', Buffer.from(payload, 'utf8'))
+  const sealed = sealCredentials(Buffer.from(payload, 'utf8'))
   mkdirSync(dirname(browserCachePath()), { recursive: true })
   writeFileSync(browserCachePath(), sealed, { mode: 0o600 })
 }
@@ -376,7 +477,7 @@ function readBrowserCredentials():
 
   let parsed: { header?: unknown; pairs?: unknown }
   try {
-    const json = dpapiCall('unprotect', sealed).toString('utf8')
+    const json = unsealCredentials(sealed).toString('utf8')
     parsed = JSON.parse(json) as { header?: unknown; pairs?: unknown }
   } catch (error: unknown) {
     return {
@@ -427,7 +528,17 @@ export function hasBrowserCredentials(): boolean {
 
 /** Drop the sealed session (a re-login always overwrites it). */
 export function clearBrowserCredentials(): void {
-  try { unlinkSync(browserCachePath()) } catch { /* already gone */ }
+  const path = browserCachePath()
+  let macSealed = false
+  if (process.platform === 'darwin') {
+    try {
+      macSealed = readFileSync(path).subarray(0, MAC_SEAL_MAGIC.length).equals(MAC_SEAL_MAGIC)
+    } catch { /* missing or unreadable: nothing to remove from the Keychain */ }
+  }
+  try { unlinkSync(path) } catch { /* already gone */ }
+  if (macSealed) {
+    try { keychainDeleteKey() } catch { /* keychain unavailable; the file is already gone */ }
+  }
 }
 
 /* ------------------------------------------------------------------ *

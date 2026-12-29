@@ -4,6 +4,12 @@
 
 ---
 
+## 1.0.3 — 2026-12-29
+
+> **修复 macOS 登录态保存失败**：在 macOS 上扫码登录成功后，`saveBrowserCredentials` 仍调用 Windows PowerShell/DPAPI，报 `Windows DPAPI helper failed to start: spawnSync powershell.exe ENOENT`。现在 macOS 使用 `AES-256-GCM` 加密 `~/.dsh/doubao-credentials-browser.dpapi`，随机 256 位密钥保存在登录 Keychain（通过绝对路径 `/usr/bin/security` 读写），cookie 明文不进入命令行参数；Windows 的 DPAPI 逻辑与文件格式保持不变。读取失败、密钥缺失、文件被篡改都会按“无法解密/无法读取”提示重新登录。
+
+---
+
 ## 1.0.2 — 2026-12-29
 
 > **修复包名作用域化后的客户端加载问题**：npm 包改名为 `@insky2005/dsh-connect-doubao` 后，客户端产物 `client.js` 的 `__ModuleLoader__.load({ id })` 仍注册旧 ID `dsh-connect-doubao`，与 DSH boot 清单中的包名不一致，导致客户端插件未激活、设置页看不到豆包卡片。现构建时注册 ID 与新包名保持一致（`@insky2005/dsh-connect-doubao`）；插件运行时 ID、HTTP 路由与配置命名空间保持不变，同时更新相关测试与诊断脚本。
