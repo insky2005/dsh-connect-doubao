@@ -110,7 +110,7 @@ describe('login & DPAPI credential fixes', () => {
       LOCALAPPDATA: 'C:\\Users\\Alice\\AppData\\Local',
       ProgramFiles: 'D:\\Programs',
       'ProgramFiles(x86)': 'D:\\Programs (x86)',
-    })
+    }, 'win32')
     expect(candidates).toContain('C:\\Users\\Alice\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe')
     expect(candidates).toContain('C:\\Users\\Alice\\AppData\\Local\\Microsoft\\Edge\\Application\\msedge.exe')
     expect(candidates).toContain('D:\\Programs\\Google\\Chrome\\Application\\chrome.exe')

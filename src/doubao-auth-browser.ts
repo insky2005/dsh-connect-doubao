@@ -33,7 +33,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
-import { dirname, join, win32 } from 'node:path'
+import { dirname, join, posix, win32 } from 'node:path'
 import { CORE_AUTH_COOKIE_NAMES, REQUIRED_COOKIE_NAMES } from './doubao-auth.ts'
 
 /** Domains whose cookies belong to Doubao (the passport jar spans several). */
@@ -83,8 +83,43 @@ interface CdpCookie {
   expires?: unknown
 }
 
-/** Candidate Chrome/Edge binary locations, covering both system and per-user installs. */
-export function browserCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
+/**
+ * Candidate Chrome/Edge binary locations, covering both system and per-user installs.
+ *
+ * Windows keeps the original LOCALAPPDATA / ProgramFiles lookup. macOS browsers
+ * are app bundles under `/Applications` or `~/Applications`, so the executable
+ * sits inside `Contents/MacOS` instead of a `chrome.exe` next to the install root.
+ * Other platforms have no candidate list yet.
+ */
+export function browserCandidates(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  const add = (candidate: string): void => {
+    const key = candidate.toLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(candidate)
+  }
+
+  if (platform === 'darwin') {
+    const home = typeof env.HOME === 'string' && env.HOME.trim() !== '' ? env.HOME : homedir()
+    const roots = ['/Applications', posix.join(home, 'Applications')]
+    const suffixes = [
+      ['Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'],
+      ['Microsoft Edge.app', 'Contents', 'MacOS', 'Microsoft Edge'],
+      ['Chromium.app', 'Contents', 'MacOS', 'Chromium'],
+      ['Brave Browser.app', 'Contents', 'MacOS', 'Brave Browser'],
+    ] as const
+    for (const root of roots) {
+      for (const parts of suffixes) add(posix.join(root, ...parts))
+    }
+    return out
+  }
+
+  if (platform !== 'win32') return out
   const roots = [
     env.LOCALAPPDATA,
     env.ProgramFiles,
@@ -97,16 +132,8 @@ export function browserCandidates(env: NodeJS.ProcessEnv = process.env): string[
     ['Google', 'Chrome', 'Application', 'chrome.exe'],
     ['Microsoft', 'Edge', 'Application', 'msedge.exe'],
   ] as const
-  const seen = new Set<string>()
-  const out: string[] = []
   for (const root of roots) {
-    for (const parts of suffixes) {
-      const candidate = win32.join(root, ...parts)
-      const key = candidate.toLowerCase()
-      if (seen.has(key)) continue
-      seen.add(key)
-      out.push(candidate)
-    }
+    for (const parts of suffixes) add(win32.join(root, ...parts))
   }
   return out
 }
@@ -323,8 +350,14 @@ function buildCookieHeader(pairs: Map<string, string>): string {
 }
 
 /** Kill a spawned browser including its renderer children. */
-function terminate(child: ChildProcess): void {
+export function terminate(child: ChildProcess): void {
   if (child.pid === undefined) return
+  if (process.platform !== 'win32') {
+    // On POSIX the launcher is the browser itself (no intermediate process), and
+    // SIGTERM lets it close its own renderer/GPU children. There is no taskkill.
+    try { child.kill() } catch { /* gone already */ }
+    return
+  }
   try {
     // Windows: `child.kill()` leaves the renderer/gpu children behind, which
     // keeps the user-data-dir locked and the next login fails to start.
