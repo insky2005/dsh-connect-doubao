@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/@insky2005/dsh-connect-doubao.svg)](./LICENSE)
 [![dshfind](https://img.shields.io/badge/dshmarket-dshfind-blueviolet)](https://dshfind.dev)
 
-> **Version 1.0.1 (stable)**: Connects **official Doubao CLI** (`@bytedance/doubao-cli`) to DeepSeek Harness. Multi-model chat, prompt-emulated tool calling, reasoning effort levels, model catalog and Seedream image generation all run through the official CLI; the Cookie session is used **only** for the quota panel and daily check-in over plain Cookie HTTP. The composer shows **model rate tags**, a **points-balance pill** with expandable **per-model points consumption** details. 1.0.1 fixes in-card CLI QR login where QR images sometimes never appeared and failures had no error text, and adds live phase guidance plus CLI re-login. Windows x64 only.
+> **Version 1.0.2 (fix)**: Connects **official Doubao CLI** (`@bytedance/doubao-cli`) to DeepSeek Harness. Multi-model chat, prompt-emulated tool calling, reasoning effort levels, model catalog and Seedream image generation all run through the official CLI; the Cookie session is used **only** for the quota panel and daily check-in over plain Cookie HTTP. The composer shows **model rate tags**, a **points-balance pill** with expandable **per-model points consumption** details. 1.0.1 fixes in-card CLI QR login where QR images sometimes never appeared and failures had no error text, and adds live phase guidance plus CLI re-login; 1.0.2 fixes the missing settings card caused by the client bundle still registering the old id after the package was renamed to `@insky2005/dsh-connect-doubao`. Windows x64 only.
 
 ![Doubao card: quota panel and model checklist](docs/assets/dsh-connect-doubao-quota-card.png)
 
@@ -92,7 +92,7 @@ dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 dsh plugin --profile desktop add "E:\path\to\dsh-connect-doubao"
 ```
 
-> The npm package is `@insky2005/dsh-connect-doubao`, and its version tracks upstream `Wahwayhale/dsh-connect-doubao`. The plugin ID, settings file (`~/.dsh/dsh-connect-doubao.settings.json`) and HTTP routes (`/plugins/dsh-connect-doubao`) are unchanged.
+> The npm package is `@insky2005/dsh-connect-doubao` (based on upstream `Wahwayhale/dsh-connect-doubao` 1.0.1; this fork release is 1.0.2 with additional fixes). The plugin ID, settings file (`~/.dsh/dsh-connect-doubao.settings.json`) and HTTP routes (`/plugins/dsh-connect-doubao`) are unchanged.
 
 After installing, open **Settings → 豆包**:
 1. Sign in to **Doubao CLI** at the top of the card (or run `doubao login`) to enable chat/image turns;

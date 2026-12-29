@@ -1,6 +1,8 @@
 import type { UserConfig } from 'tsdown'
 
-const PLUGIN_ID = 'dsh-connect-doubao'
+// Client module-loader id: DSH requires the browser bundle's registration id
+// to equal the npm package name, otherwise the client entry never activates.
+const PLUGIN_ID = '@insky2005/dsh-connect-doubao'
 
 /**
  * Modules the browser half must NOT bundle.

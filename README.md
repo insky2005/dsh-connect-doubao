@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/@insky2005/dsh-connect-doubao.svg)](./LICENSE)
 [![dshfind](https://img.shields.io/badge/dshmarket-dshfind-blueviolet)](https://dshfind.dev)
 
-> **1.0.1 正式版**：把**豆包（Doubao）官方 CLI** 接入 DeepSeek Harness。多模型对话、提示词模拟工具调用、推理强度档位、模型目录与 Seedream 生图全部走官方 CLI（`@bytedance/doubao-cli`）；Cookie 会话只用于**额度卡片**与**每日签到**（纯 Cookie HTTP）。对话框提供**模型倍率标签**、**积分余额胶囊**与可按模型查看的**模型调用积分消耗明细**。1.0.1 修复了卡片内扫码登录二维码偶发不显示及失败无报错提示的问题。仅支持 Windows x64。
+> **1.0.2 修复版**：把**豆包（Doubao）官方 CLI** 接入 DeepSeek Harness。多模型对话、提示词模拟工具调用、推理强度档位、模型目录与 Seedream 生图全部走官方 CLI（`@bytedance/doubao-cli`）；Cookie 会话只用于**额度卡片**与**每日签到**（纯 Cookie HTTP）。对话框提供**模型倍率标签**、**积分余额胶囊**与可按模型查看的**模型调用积分消耗明细**。1.0.1 修复了卡片内扫码登录二维码偶发不显示及失败无报错提示的问题；1.0.2 修复了包名改为 `@insky2005/dsh-connect-doubao` 后客户端 bundle 注册 ID 未同步、导致设置页卡片不显示的问题。仅支持 Windows x64。
 
 ![豆包卡片：额度面板与模型清单](docs/assets/dsh-connect-doubao-quota-card.png)
 
@@ -100,7 +100,7 @@ dsh plugin --profile desktop add @insky2005/dsh-connect-doubao
 dsh plugin --profile desktop add "E:\path\to\dsh-connect-doubao"
 ```
 
-> npm 包名为 `@insky2005/dsh-connect-doubao`（版本号与上游 `Wahwayhale/dsh-connect-doubao` 保持同步）；插件 ID、配置文件（`~/.dsh/dsh-connect-doubao.settings.json`）与 HTTP 路由（`/plugins/dsh-connect-doubao`）保持不变。
+> npm 包名为 `@insky2005/dsh-connect-doubao`（基于上游 `Wahwayhale/dsh-connect-doubao` 1.0.1，当前为包含本 fork 修复的 1.0.2 版本）；插件 ID、配置文件（`~/.dsh/dsh-connect-doubao.settings.json`）与 HTTP 路由（`/plugins/dsh-connect-doubao`）保持不变。
 
 安装后在 DSH 里进入 **设置 → 豆包**（或插件配置中的豆包卡片）：
 1. 在卡片**顶部**完成「登录豆包 CLI」（或终端 `doubao login`）——模型对话即可使用；

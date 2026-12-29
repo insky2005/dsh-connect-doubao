@@ -23,7 +23,7 @@
 (function diagnoseDoubaoCard() {
   'use strict'
 
-  const PLUGIN_ID = 'dsh-connect-doubao'
+  const PLUGIN_ID = '@insky2005/dsh-connect-doubao'
   const out = []
   const say = (...a) => { const s = a.join(' '); out.push(s); console.log(s) }
   const hr = (t) => say('\n' + '='.repeat(68) + '\n' + t + '\n' + '='.repeat(68))
